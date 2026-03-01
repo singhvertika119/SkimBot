@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: youtube-ai-assistant
+    runtime: python
+    buildCommand: |
+      pip install -r requirements.txt
+      apt-get update
+      apt-get install -y ffmpeg
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0
