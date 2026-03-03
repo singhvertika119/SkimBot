@@ -1,51 +1,53 @@
 import streamlit as st
 import yt_dlp
-import whisper
-from google import genai
 import os
 from dotenv import load_dotenv
+from google import genai
+from groq import Groq
 
 load_dotenv()
 
-
 st.set_page_config(page_title="YouTube AI Assistant", layout="wide")
-api_key = os.getenv("GEMINI_API_KEY")
 
-client = genai.Client(api_key=api_key)
-@st.cache_resource
-def load_model():
-    return whisper.load_model("tiny")
+gemini_api_key = os.getenv("GEMINI_API_KEY")
+groq_api_key = os.getenv("GROQ_API_KEY")
 
-model = load_model()
-
-
+gemini_client = genai.Client(api_key=gemini_api_key)
+groq_client = Groq(api_key=groq_api_key)
 
 def download_audio(url):
+    
     ydl_opts = {
         'format': 'bestaudio/best',
         'outtmpl': 'audio.%(ext)s',
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'wav',
+            'preferredcodec': 'mp3', 
         }],
     }
-
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
+    return "audio.mp3"
 
-def transcribe_audio():
-    result = model.transcribe("audio.wav")
-    return result["text"]
+def transcribe_audio(file_path):
+  
+    with open(file_path, "rb") as file:
+        transcription = groq_client.audio.transcriptions.create(
+            file=(file_path, file.read()),
+            model="whisper-large-v3", 
+            response_format="text"
+        )
+    return transcription
 
 def summarize_text(text):
-    response = client.models.generate_content(
+    response = gemini_client.models.generate_content(
         model="gemini-2.5-flash",
         contents=f"Summarize this YouTube transcript:\n{text}"
     )
     return response.text
 
 def ask_question(question, transcript):
-    response = client.models.generate_content(
+    response = gemini_client.models.generate_content(
         model="gemini-2.5-flash",
         contents=f"""
         Answer this question strictly from the transcript.
@@ -59,30 +61,45 @@ def ask_question(question, transcript):
     )
     return response.text
 
-
-
-st.title("🎥 YouTube AI Assistant")
+st.title("🎥 SkimBot")
 
 video_url = st.text_input("Enter YouTube URL")
 
 if st.button("Analyze Video"):
-    with st.spinner("Downloading audio..."):
-        download_audio(video_url)
+    if not video_url:
+        st.warning("Please enter a YouTube URL first.")
+    else:
+        audio_file = "audio.mp3"
+        
+        try:
+            with st.spinner("Downloading audio..."):
+                audio_file = download_audio(video_url)
 
-    with st.spinner("Transcribing..."):
-        transcript = transcribe_audio()
-        st.session_state.transcript = transcript
+            with st.spinner("Transcribing via Groq..."):
+                transcript = transcribe_audio(audio_file)
+                st.session_state.transcript = transcript
 
-    with st.spinner("Generating summary..."):
-        summary = summarize_text(transcript)
+            with st.spinner("Generating summary via Gemini..."):
+                summary = summarize_text(transcript)
 
-    st.subheader("📌 Summary")
-    st.write(summary)
+            st.subheader("📌 Summary")
+            st.write(summary)
+            
+        except Exception as e:
+            st.error(f"An error occurred: {e}")
+            
+        finally:
+            
+            if os.path.exists(audio_file):
+                os.remove(audio_file)
 
 if "transcript" in st.session_state:
+    st.divider()
     question = st.text_input("Ask a question about the video")
 
     if st.button("Get Answer"):
-        answer = ask_question(question, st.session_state.transcript)
-        st.subheader("💬 Answer")
-        st.write(answer)
+        if question:
+            with st.spinner("Thinking..."):
+                answer = ask_question(question, st.session_state.transcript)
+            st.subheader("💬 Answer")
+            st.write(answer)
