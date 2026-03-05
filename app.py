@@ -16,14 +16,15 @@ gemini_client = genai.Client(api_key=gemini_api_key)
 groq_client = Groq(api_key=groq_api_key)
 
 def download_audio(url):
-    
     ydl_opts = {
-        'format': 'bestaudio/best',
+        'format': 'ba/b', # Best audio, fallback to best overall video/audio combo
         'outtmpl': 'audio.%(ext)s',
         'cookiefile': 'cookies.txt',
+        # Disguise the request as a Smart TV to bypass strict web format blocks
+        'extractor_args': {'youtube': {'player_client': ['tv', 'default']}},
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'mp3', 
+            'preferredcodec': 'mp3',
         }],
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:

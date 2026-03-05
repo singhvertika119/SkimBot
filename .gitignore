@@ -3,3 +3,4 @@ venv/
 __pycache__/
 audio.wav
 *.wav
+/node_modules/
