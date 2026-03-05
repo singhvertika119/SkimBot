@@ -78,5 +78,5 @@ urllib3==2.6.3
 watchdog==6.0.0
 websockets==15.0.1
 yarl==1.22.0
-youtube-transcript-api
+requests
 # Cache bust for Render deployment

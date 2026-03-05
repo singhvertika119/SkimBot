@@ -1,43 +1,48 @@
 import streamlit as st
 import os
-import re
+import requests
 from dotenv import load_dotenv
 from google import genai
-from youtube_transcript_api import YouTubeTranscriptApi
 
 load_dotenv()
 
 st.set_page_config(page_title="YouTube AI Assistant", layout="wide")
 
-# Initialize Gemini API Client 
+# Initialize API Clients 
 gemini_api_key = os.getenv("GEMINI_API_KEY")
+supadata_api_key = os.getenv("SUPADATA_API_KEY")
+
 gemini_client = genai.Client(api_key=gemini_api_key)
 
-def extract_video_id(url):
-    """Extracts the 11-character video ID from a YouTube URL."""
-    match = re.search(r"(?:v=|\/)([0-9A-Za-z_-]{11}).*", url)
-    return match.group(1) if match else None
-
 def get_transcript(video_url):
-    """Fetches the official YouTube transcript using a proxy to bypass datacenter blocks."""
-    video_id = extract_video_id(video_url)
-    if not video_id:
+    """Fetches the YouTube transcript using the Supadata API to bypass blocks."""
+    if not video_url:
         return None 
     
-    proxy_url = "http://rancbufw:pr1y1ioc1l0x@31.59.20.176:6754"
-    
-    proxies = {
-        "http": proxy_url,
-        "https": proxy_url
-    }
-    
-    try:
-        transcript_list = YouTubeTranscriptApi.get_transcript(video_id, proxies=proxies)
-        
-        return " ".join([item['text'] for item in transcript_list])
-    except Exception as e:
-        print(f"Transcript Error: {e}")
+    if not supadata_api_key:
+        st.error("Missing Supadata API Key!")
         return None
+
+    try:
+        url = "https://api.supadata.ai/v1/transcript"
+        headers = {
+            "x-api-key": supadata_api_key
+        }
+        params = {
+            "url": video_url,
+            "text": "true" 
+        }
+        
+        response = requests.get(url, headers=headers, params=params)
+        response.raise_for_status() # Check for HTTP errors
+        
+        data = response.json()
+        return data.get("content")
+        
+    except Exception as e:
+        print(f"Supadata API Error: {e}")
+        return None
+
 def summarize_text(text):
     response = gemini_client.models.generate_content(
         model="gemini-2.5-flash",
@@ -68,17 +73,15 @@ if st.button("Analyze Video"):
     if not video_url:
         st.warning("Please enter a YouTube URL first.")
     else:
-        with st.spinner("Fetching transcript..."):
+        with st.spinner("Fetching transcript via Supadata..."):
             transcript = get_transcript(video_url)
             
-        # Display our friendly warning if the fetch failed
-        if transcript is None:
-            st.warning("⚠️ Could not retrieve a transcript for this video. It likely does not have closed captions enabled, or it may be age-restricted.")
+        if not transcript:
+            st.warning("⚠️ Could not retrieve a transcript. Check your API key or try another video.")
         else:
-            # Save the successful transcript to the session state
             st.session_state.transcript = transcript
             
-            with st.spinner("Generating summary..."):
+            with st.spinner("Generating summary via Gemini..."):
                 summary = summarize_text(transcript)
 
             st.subheader("📌 Summary")
