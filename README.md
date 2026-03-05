@@ -6,6 +6,7 @@ SkimBot is a lightweight, AI-powered web application that instantly fetches YouT
 
 Built to bypass YouTube's aggressive anti-bot protections (datacenter blocks and JavaScript challenges), SkimBot offloads transcript extraction to a dedicated API and leverages Google's Gemini 2.5 Flash for AI analysis.
 
+
 ## ✨ Features
 
 * **Instant Summaries:** Generates comprehensive summaries of YouTube videos in seconds.
@@ -27,4 +28,7 @@ Built to bypass YouTube's aggressive anti-bot protections (datacenter blocks and
 2.  **Extraction:** The backend sends the URL to the Supadata API, which handles proxy rotation and securely extracts the raw text transcript.
 3.  **Analysis:** The transcript is passed to the Google Gemini API with specific prompting to generate a summary.
 4.  **Interaction:** The transcript is stored in the session state, allowing the user to seamlessly query the Gemini model for specific answers based on the video's context.
+
+<img width="1900" height="1000" alt="Screenshot 2026-03-05 162625" src="https://github.com/user-attachments/assets/4609eb32-e420-41d4-b211-6758e33f9e42" />
+<img width="1900" height="1000" alt="Screenshot 2026-03-05 162646" src="https://github.com/user-attachments/assets/023bcd94-b3ab-4ac6-8105-98fc8c15d8be" />
 
