@@ -19,25 +19,25 @@ def extract_video_id(url):
     return match.group(1) if match else None
 
 def get_transcript(video_url):
-    """Fetches the official YouTube transcript/captions safely."""
+    """Fetches the official YouTube transcript using a proxy to bypass datacenter blocks."""
     video_id = extract_video_id(video_url)
     if not video_id:
         return None 
     
+    proxy_url = "http://rancbufw:pr1y1ioc1l0x@31.59.20.176:6754"
+    
+    proxies = {
+        "http": proxy_url,
+        "https": proxy_url
+    }
+    
     try:
-        # Initialize and fetch the transcript object
-        ytt_api = YouTubeTranscriptApi()
-        fetched_transcript = ytt_api.fetch(video_id)
+        transcript_list = YouTubeTranscriptApi.get_transcript(video_id, proxies=proxies)
         
-        # Convert the object back into a list of dictionaries
-        transcript_list = fetched_transcript.to_raw_data()
-        
-        # Combine all the text pieces
         return " ".join([item['text'] for item in transcript_list])
     except Exception as e:
         print(f"Transcript Error: {e}")
         return None
-
 def summarize_text(text):
     response = gemini_client.models.generate_content(
         model="gemini-2.5-flash",
